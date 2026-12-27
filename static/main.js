@@ -189,16 +189,23 @@ function show(which) {
 async function act(action) {
   const id = ++version;
   try {
-    const response = await fetch(
-      "/api/" + encodeURIComponent(action || "state"),
-      action
-        ? { method: "POST", headers: { "X-TrustMesh": "local" } }
-        : { cache: "no-store" },
-    );
-    if (!response.ok) throw Error(response.status);
-    const next = await response.json();
+    let next;
+    if (window.localCommand) {
+      next = await window.localCommand(action || "state");
+    } else {
+      const response = await fetch(
+        "/api/" + encodeURIComponent(action || "state"),
+        action
+          ? { method: "POST", headers: { "X-TrustMesh": "local" } }
+          : { cache: "no-store" },
+      );
+      if (!response.ok) throw Error(response.status);
+      next = await response.json();
+    }
     if (id !== version) return;
-    $("connection").textContent = "Local network";
+    $("connection").textContent = window.localCommand
+      ? "Private tab"
+      : "Local network";
     $("connection").className = "push ok";
     if (JSON.stringify(next) !== JSON.stringify(state)) {
       state = next;
@@ -210,8 +217,15 @@ async function act(action) {
     console.error(error);
   }
 }
-act();
-setInterval(() => act(), 600);
+async function begin() {
+  if (window.browserSession) await window.browserSession;
+  await act();
+  if (state) document.getElementById("boot")?.remove();
+  setInterval(() => {
+    if (!window.localCommand || state?.status === "Running") act();
+  }, 500);
+}
+begin().catch(console.error);
 function present(title, html) {
   view = "detail";
   $("title").textContent = title;
@@ -262,9 +276,9 @@ async function proofs() {
   const bytes = (hex) =>
     Uint8Array.from(hex.match(/../g), (v) => parseInt(v, 16));
   try {
-    const records = await (
-      await fetch("/api/evidence", { cache: "no-store" })
-    ).json();
+    const records = window.localCommand
+      ? await window.localCommand("evidence")
+      : await (await fetch("/api/evidence", { cache: "no-store" })).json();
     const attempts = snapshot.attempts.filter((a) => a.after !== undefined);
     if (!records.length || records.length !== attempts.length) throw Error();
     const items = await Promise.all(
@@ -291,11 +305,19 @@ async function proofs() {
       }),
     );
     if (modal.open) return;
+    const download = URL.createObjectURL(
+      new Blob([JSON.stringify(records)], { type: "application/json" }),
+    );
+    modal.addEventListener("close", () => URL.revokeObjectURL(download), {
+      once: true,
+    });
     present(
       "Signature verification",
       "This browser checked each signed task against the local registry. The coordinator checks output quality separately." +
         items.join("") +
-        '<a class="download" href="/api/evidence" download="trustmesh-evidence.json">Download signed responses ↓</a>',
+        '<a class="download" href="' +
+        download +
+        '" download="trustmesh-evidence.json">Download signed responses ↓</a>',
     );
   } catch {
     if (!modal.open)

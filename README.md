@@ -4,11 +4,19 @@
 
 What happens when a trusted agent signs the wrong answer? TrustMesh checks the signature, catches the incorrect decision and finds another auditor. On the next job, the team changes because the previous failure affected the auditor’s reputation.
 
-[Two-minute video](https://avirals14.github.io/TrustMesh/) · [Download MP4](docs/TrustMesh-Demo.mp4) · [One-page proposal](docs/TrustMesh-Proposal.pdf) · [Attack results](#two-minute-walkthrough)
+[**Launch TrustMesh**](https://avirals14.github.io/TrustMesh/live/) · [Two-minute video](https://avirals14.github.io/TrustMesh/) · [Download MP4](docs/TrustMesh-Demo.mp4) · [One-page proposal](docs/TrustMesh-Proposal.pdf) · [Attack results](#two-minute-walkthrough)
 
 ![TrustMesh dashboard showing the selected team and three attack controls](docs/dashboard.png)
 
 Four local agents compete for three roles. Two synthetic batches model one employee’s expenses for one day each. No external accounts or API keys are used.
+
+## Try it in your browser
+
+Open the [live project](https://avirals14.github.io/TrustMesh/live/) in a current browser. Choose **Auto-recovery**, click **Run audit**, then **Verify signatures**. Use the three **Test** buttons in Attack lab to reproduce the attacks.
+
+The GitHub Pages build runs the same Python agents, coordinator and SQLite logic in a dedicated Pyodide worker. The first visit downloads a Python runtime and dependencies from jsDelivr. Each tab has its own keys, scores and database. Refreshing the page starts over. This is an interactive sandbox. The person controlling the browser also controls the registry and code, so the demo provides no external identity guarantee.
+
+To rebuild after changes, run `python build_pages.py` and commit the generated `docs/live` directory. Serve `docs` on localhost to preview it. With Edge installed and `npm ci` complete, run `node check_live.cjs https://avirals14.github.io/TrustMesh/live/` to test two independent tabs.
 
 ## In the video
 
@@ -58,7 +66,7 @@ Select **Edge cases** and run again. Click any receipt for matched words, relati
 
 The idea behind per-skill scores is that reliable receipt extraction gives no evidence of audit accuracy. Only a coordinator-assigned signed result can earn credit. A unique ticket in session-local SQLite prevents double settlement. Correct results earn 2 points, incorrect signed work loses 15, bounded to 0–100. Initial scores are fictional. Repeated fresh runs can still inflate scores. Production would need independent task issuance, rate limits and diversity checks.
 
-These are in-process agents with a trusted coordinator and ephemeral keys. The registry, supervisor and validator are trusted. The three scenarios test application logic, not isolation from hostile code. There is no login, durable storage, or remote execution. All local tabs share one session. The log displays the latest 200 events. Extraction and report checks reuse the worker functions and cannot catch shared implementation mistakes. The small classifier can mislabel ambiguous descriptions. The audit validator is separate. No money moves.
+These are in-process agents with a trusted coordinator and ephemeral keys. The registry, supervisor and validator are trusted. The three scenarios test application logic, not isolation from hostile code. There is no login, durable storage, or remote execution. Tabs using the same local FastAPI process share one session. The hosted version isolates tabs. The log displays the latest 200 events. Extraction and report checks reuse the worker functions and cannot catch shared implementation mistakes. The small classifier can mislabel ambiguous descriptions. The audit validator is separate. No money moves.
 
 ## Code map
 
