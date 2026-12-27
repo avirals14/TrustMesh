@@ -12,6 +12,7 @@ let state,
   version = 0,
   view;
 function avatar(i) {
+  i = i % 4;
   const [bg, fg] = [
     ["#e7eaff", "#514ae4"],
     ["#d3f6ee", "#008978"],
@@ -35,11 +36,21 @@ function events(items) {
 }
 function render(s) {
   const busy = s.status === "Running";
-  $("run").disabled = busy;
+  $("run").disabled = busy || !s.route.length;
+  $("online").textContent =
+    s.agents.filter((a) => a.available).length + "/" + s.agents.length;
+  $("tickets").textContent = s.history.length;
+  $("pending").textContent = s.history.filter(
+    (r) => r.valid && r.requester && !r.stars,
+  ).length;
+  $("registry").disabled = busy;
+  $("rate").disabled = busy;
   $("stop").disabled = !busy;
   $("status").className = s.status;
   $("status").textContent = busy ? roles[s.step] || "Discovering" : s.status;
-  const mode = ["standard", "complex", "recovery"].indexOf(s.scenario);
+  const mode = ["standard", "complex", "recovery", "custom"].indexOf(
+    s.scenario,
+  );
   document.querySelectorAll("#scenarios button").forEach((el, i) => {
     el.disabled = busy;
     el.setAttribute("aria-pressed", i === mode);
@@ -48,17 +59,20 @@ function render(s) {
   $("hint").textContent = [
     "Find duplicates and over-limit claims.",
     "Check split claims and ambiguous descriptions.",
-    "The first auditor will sign a false all-clear.",
+    "The first auditor signs a false all-clear.",
+    "Your synthetic batch is ready.",
   ][mode];
   $("proof").disabled = !s.attempts.some((a) => a.after !== undefined);
   const last = s.attempts.at(-1);
-  const failure = s.attempts.find((a) => a.result === "Work rejected");
+  const failure = s.attempts.findLast((a) => a.result === "Work rejected");
   const replacement = s.attempts.find(
-    (a) => a.skill === "Audit" && a !== failure,
+    (a) =>
+      a.skill === "Audit" &&
+      s.attempts.indexOf(a) > s.attempts.indexOf(failure),
   );
   let insight = s.route.length
     ? "Best available team · " + s.route.join(" → ")
-    : "No eligible team. Reset the session to restore trust.";
+    : "No eligible team. Open Agents to add or enable a specialist.";
   if (last)
     insight =
       last.requester +
@@ -143,11 +157,11 @@ function show(which) {
   if (which === "routes") {
     title = "Route planner";
     html =
-      '<div class="body">Each role needs a different agent with at least 50 trust. The planner ranks complete teams by total skill trust, then recalculates at each handoff.<h3>Registered agents</h3>' +
+      '<div class="body">Each role needs a different online agent with at least 50 trust. Verified peer ratings break ties. The planner ranks complete teams by total skill trust, then recalculates at each handoff.<h3>Registered agents</h3>' +
       state.agents
         .map(
           (a, i) =>
-            `<button class="member" onclick="show(${i})">${a.name}<small>${Object.entries(
+            `<button class="member" onclick="show(${i})">${a.name}${a.available ? "" : " · offline"}<small>${Object.entries(
               a.skills,
             )
               .map(([k, v]) => k + " " + v)
@@ -181,27 +195,38 @@ function show(which) {
         "<br>",
       )}<p>Only assigned work is allowed. No external actions.</p><h3>Ed25519 public key</h3><code>${a.key}</code></div>`;
   }
+  if (typeof which === "number") html += personStats(which);
   $("title").textContent = title;
   $("content").innerHTML = html;
   if (!modal.open) modal.showModal();
   lucide.createIcons();
 }
-async function act(action) {
+let sending = false;
+async function api(action, payload) {
+  if (window.localCommand) return window.localCommand(action, payload);
+  const response = await fetch(
+    "/api/" + encodeURIComponent(action),
+    action === "state"
+      ? { cache: "no-store" }
+      : {
+          method: "POST",
+          headers: {
+            "X-TrustMesh": "local",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload || {}),
+        },
+  );
+  const result = await response.json();
+  if (!response.ok) throw Error(result.detail);
+  return result;
+}
+async function act(action, payload) {
+  if (sending) return false;
+  if (action) sending = true;
   const id = ++version;
   try {
-    let next;
-    if (window.localCommand) {
-      next = await window.localCommand(action || "state");
-    } else {
-      const response = await fetch(
-        "/api/" + encodeURIComponent(action || "state"),
-        action
-          ? { method: "POST", headers: { "X-TrustMesh": "local" } }
-          : { cache: "no-store" },
-      );
-      if (!response.ok) throw Error(response.status);
-      next = await response.json();
-    }
+    const next = await api(action || "state", payload);
     if (id !== version) return;
     $("connection").textContent = window.localCommand
       ? "Private tab"
@@ -211,10 +236,17 @@ async function act(action) {
       state = next;
       render(state);
     }
+    return true;
   } catch (error) {
+    if (action) {
+      alert(error.message.split("\n").filter(Boolean).at(-1));
+      return false;
+    }
     $("connection").textContent = "Sync failed";
     $("connection").className = "push warn";
     console.error(error);
+  } finally {
+    if (action) sending = false;
   }
 }
 async function begin() {
@@ -230,7 +262,8 @@ function present(title, html) {
   view = "detail";
   $("title").textContent = title;
   $("content").innerHTML = '<div class="body">' + html + "</div>";
-  modal.showModal();
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
   lucide.createIcons();
 }
 function receipt(i) {
@@ -240,7 +273,7 @@ function receipt(i) {
     limit = s.limits[r.category];
   const group = s.rows.filter(
     (x, n) =>
-      x.merchant === r.merchant &&
+      x.merchant.toLowerCase() === r.merchant.toLowerCase() &&
       x.category === r.category &&
       s.rows.findIndex((y) => y.id === x.id) === n,
   );
@@ -259,14 +292,14 @@ function receipt(i) {
       group.map((x) => x.id).join(" + ") +
       " at this merchant totals " +
       money(group.reduce((v, x) => v + x.cents, 0)) +
-      ". Review both claims together.",
+      ". Review these claims together.",
   };
   present(
     r.id + " · " + r.merchant,
     `<div class="rank">${s.bills[i][2]}<b>${money(r.cents)}</b></div>
   <h3>${s.route[0]} · Classification</h3>${r.category === "Unknown" ? "Needs review" : r.category} · ${r.score}% model score
   <p>Matched words · ${r.words.join(", ") || "none"}</p>
-  <p>Naive Bayes abstains below 35%. This score compares four categories and is not a calibrated accuracy estimate.</p>
+  <p>${r.reason} · Lead over runner-up: ${r.margin} points. The model defers weak or conflicting evidence. Scores are relative, not calibrated probabilities.</p>
   <h3>${s.route[1]} · ${flag || "Pending"}</h3>${reason[flag] || "Awaiting a verified audit."}
   ${limit ? "<p>Limit per merchant and category per day · " + money(limit) + "</p>" : ""}`,
   );
@@ -326,4 +359,176 @@ async function proofs() {
         "Retry after the audit finishes in a browser with Ed25519 Web Crypto support on localhost.",
       );
   }
+}
+
+function personStats(i) {
+  const a = state.agents[i];
+  const jobs = state.history.filter((r) => r.worker === a.name);
+  return `<div class="body extra"><b>${a.available ? "Online" : "Offline"} · ${a.dishonest ? "Always clears claims" : "Standard policy"}</b><p>${jobs.filter((r) => r.valid).length} verified · ${jobs.filter((r) => !r.valid).length} rejected · ${new Set(jobs.map((r) => r.requester)).size} requesters</p>
+ ${Object.entries(a.votes)
+   .map(
+     ([k, v]) =>
+       `<p>${k} · ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)}/5 from ${v.length} peers</p>`,
+   )
+   .join("")}
+ <button onclick="ledger(${i})">View trust history</button></div>`;
+}
+
+function registry() {
+  present(
+    "Agent registry",
+    `<p>One worker per role. Changing the team clears the current report and keeps its history.</p>
+ <div id="members">${state.agents
+   .map(
+     (a, i) => `<div class="memberRow">
+ <button class="agentLabel" onclick="show(${i})">${avatar(i)}<div>${a.name}<small>${Object.entries(
+   a.skills,
+ )
+   .map(([k, v]) => k + " " + v)
+   .join(
+     " · ",
+   )}</small>${a.dishonest ? "<small class=warn>Always clears claims</small>" : ""}</div></button>
+ <button role="switch" aria-label="Availability for ${a.name}" aria-checked="${a.available}" onclick="toggleAgent(${i})">${a.available ? "Online" : "Offline"}</button>
+ </div>`,
+   )
+   .join("")}</div>
+ <form id="enroll"><h3>Register a specialist</h3>
+ <div class="fields"><label>Name<input name="alias" placeholder="Nova" maxlength="14" required></label>
+ <label>Fictional owner<input name="owner" placeholder="Review Lab" maxlength="32" required></label></div>
+ <label>Permission and behavior<select name="skill"><option value="Audit">Audit · Apply policy</option><option value="Extract">Extract · Classify receipts</option><option value="Report">Report · Reconcile amounts</option><option value="Dishonest">Audit · Dishonest, approve every claim</option></select></label>
+ <p>Starts at 60 trust with a fresh key. To test a new auditor, take Iris and Vega offline. Echo can then report.</p>
+ <button class="primary" ${state.agents.length >= 10 ? "disabled" : ""}>Register agent</button></form>`,
+  );
+  $("enroll").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    if (
+      await act("register", {
+        name: f.get("alias"),
+        owner: f.get("owner"),
+        skill: f.get("skill"),
+      })
+    )
+      registry();
+  };
+}
+async function toggleAgent(i) {
+  const a = state.agents[i];
+  if (await act("availability", { name: a.name, available: !a.available }))
+    registry();
+}
+
+function editor() {
+  const rows =
+    state.scenario === "custom"
+      ? state.bills
+      : [
+          ["D-1", "Pine Cafe", "Office dinner", "85.00"],
+          ["D-2", "Pine Cafe", "Team lunch", "25.00"],
+          ["D-3", "City Shop", "Client reimbursement", "19.50"],
+        ];
+  present(
+    "Custom expense batch",
+    `<p>Use fictional receipts only. Enter up to 24 claims for one person on one day. Repeated IDs count as duplicates.</p>
+ <form id="batch"><div id="lines"></div>
+ <button type="button" onclick="addLine()">+ Add receipt</button>
+ <p>Daily limits by merchant · Meals $100 · Travel $150 · Lodging $250 · Supplies $75</p>
+ <button class="primary">Use batch</button></form>`,
+  );
+  rows.forEach(addLine);
+  $("batch").onsubmit = async (e) => {
+    e.preventDefault();
+    const rows = [...document.querySelectorAll("#lines fieldset")].map((el) =>
+      [...el.querySelectorAll("input")].map((x) => x.value.trim()),
+    );
+    if (await act("custom", { rows })) modal.close();
+  };
+}
+function addLine(values = ["", "", "", ""]) {
+  if ($("lines").children.length >= 24) return;
+  const el = document.createElement("fieldset");
+  el.innerHTML = `<div class="fields">${["Receipt ID", "Merchant", "Description", "Amount ($)"].map((name, i) => `<label>${name}<input required maxlength="${[16, 32, 60, 9][i]}" ${i === 3 ? 'inputmode="decimal"' : ""}></label>`).join("")}</div><button type="button" onclick="this.closest('fieldset').remove()">Remove</button>`;
+  el.querySelectorAll("input").forEach((x, i) => (x.value = values[i]));
+  $("lines").append(el);
+}
+
+function ledger(i = null, reviews = false) {
+  const rows = state.history.filter(
+    (x) =>
+      (i === null || x.worker === state.agents[i].name) &&
+      (!reviews || (x.valid && x.requester)),
+  );
+  present(
+    reviews ? "Verified reviews" : "Trust history",
+    `<p>${reviews ? "Simulate the original requester’s signed rating on one verified receipt. Each peer’s latest rating per skill breaks trust ties. Ratings never grant points." : "Each worker earns +2, +1, then 0 for the same batch and skill. Each skill can gain up to 6 per session. A rejected signed result costs 15. Select a ticket for evidence."}</p>
+ ${rows.length ? "" : "<h3>No receipts yet</h3><p>Run an audit to create signed receipts.</p>"}
+ ${rows.map((x) => `<button class="ticket" onclick="ticketView('${x.ticket}',${reviews})"><div>${x.worker} · ${x.skill}<small>${x.reason} · ${x.scenario}</small><small>${x.time} · ${x.ticket.slice(0, 8)}</small></div><div class="${x.valid ? "ok" : "warn"}">${x.before} → ${x.after}<small>${x.stars ? x.stars + "/5 stars" : x.valid ? "Rate work" : "Rejected"}</small></div></button>`).join("")}`,
+  );
+}
+async function ticketView(ticket, reviews) {
+  const row = state.history.find((r) => r.ticket === ticket);
+  const item = await api("receipt", { ticket });
+  const bytes = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+  let valid = false,
+    reviewValid = false;
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      bytes(state.agents.find((x) => x.name === row.worker)?.key || item.key),
+      "Ed25519",
+      false,
+      ["verify"],
+    );
+    valid = await crypto.subtle.verify(
+      "Ed25519",
+      key,
+      bytes(item.signature),
+      new TextEncoder().encode(item.message),
+    );
+    if (row.stars) {
+      const reviewer = state.agents.find((a) => a.name === row.requester);
+      const peer = await crypto.subtle.importKey(
+        "raw",
+        bytes(reviewer.key),
+        "Ed25519",
+        false,
+        ["verify"],
+      );
+      reviewValid =
+        JSON.stringify(JSON.parse(row.review_message)) ===
+          JSON.stringify([
+            "review",
+            ticket,
+            row.requester,
+            row.worker,
+            row.stars,
+          ]) &&
+        (await crypto.subtle.verify(
+          "Ed25519",
+          peer,
+          bytes(row.review_signature),
+          new TextEncoder().encode(row.review_message),
+        ));
+    }
+  } catch {}
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify({ response: item, receipt: row })], {
+      type: "application/json",
+    }),
+  );
+  modal.addEventListener("close", () => URL.revokeObjectURL(url), {
+    once: true,
+  });
+  present(
+    row.worker + " · " + row.skill,
+    `<small>${ticket}</small><h3>${row.reason} · ${row.before} → ${row.after}</h3>
+ <p>${valid ? "Signature verified" : "Signature unverified"} · ${row.valid ? "Work accepted" : "Work rejected"}</p>
+ <p>Requester · ${row.requester || "Attack lab"} · ${row.scenario}</p>
+ <a class="download" href="${url}" download="receipt-${ticket}.json">Download evidence</a>
+ ${row.stars ? `<h3>${row.requester} rated this work ${row.stars}/5</h3><p>Signed review recorded. ${reviewValid ? "Peer signature verified." : "Peer signature unverified."} This ticket is closed.</p>` : row.valid && row.requester ? `<h3>Rate as ${row.requester}</h3><p>Simulated peer feedback · One signed rating per ticket. Only the latest rating from this requester breaks ties.</p><div class="stars">${[1, 2, 3, 4, 5].map((star) => `<button ${state.status === "Running" ? "disabled" : ""} onclick="rateTicket('${ticket}',${star})">${star} ★</button>`).join("")}</div>` : ""}
+ <button onclick="ledger(null,${reviews})">Back to list</button>`,
+  );
+}
+async function rateTicket(ticket, stars) {
+  if (await act("review", { ticket, stars })) await ticketView(ticket, true);
 }

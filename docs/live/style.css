@@ -782,3 +782,194 @@ th {
     margin-left: 1px;
   }
 }
+.tools,
+.memberRow,
+.stars,
+.agentLabel,
+.ticket {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tools {
+  padding: 0 0 18px;
+  flex-wrap: wrap;
+}
+.tools button {
+  padding: 5px 9px;
+  border: 0;
+  background: transparent;
+  color: #434e67;
+}
+.tools button:first-child {
+  padding-left: 0;
+}
+.tools span {
+  background: #e6e9f5;
+  border-radius: 6px;
+  font-size: 11px;
+  padding: 2px 7px;
+}
+.tools #rate span {
+  color: #443ad7;
+  background: #e9e8ff;
+}
+#scenarios {
+  margin-bottom: 10px;
+}
+.memberRow {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 9px 0;
+}
+.memberRow button,
+.body .ticket {
+  margin-top: 0;
+}
+.agentLabel {
+  padding: 0;
+  border: none;
+  text-align: left;
+}
+.agentLabel .avatar {
+  width: 42px;
+  height: 42px;
+  margin: 0;
+}
+.agentLabel svg {
+  width: 34px;
+  height: 34px;
+}
+.memberRow [aria-checked="true"] {
+  color: #087959;
+  background: #e3faf1;
+}
+.memberRow [role="switch"] {
+  font-size: 12px;
+  width: 80px;
+  padding: 7px;
+}
+.body .ticket {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  padding: 16px 4px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.ticket div:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.body .ticket small {
+  font-size: 11px;
+  margin-top: 3px;
+  display: block;
+}
+.body.extra {
+  padding-top: 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+}
+form label {
+  min-width: 0;
+  display: block;
+  font-weight: 750;
+  font-size: 12px;
+  margin-top: 8px;
+}
+form input,
+form select {
+  display: block;
+  width: 100%;
+  border: 1px solid #c7ccdc;
+  padding: 9px;
+  border-radius: 7px;
+  margin-top: 3px;
+  background: white;
+  color: var(--ink);
+  font:
+    600 14px Manrope,
+    sans-serif;
+}
+.body fieldset {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 6px 0;
+  padding: 6px 0 12px;
+  min-width: 0;
+}
+.body fieldset button {
+  margin-top: 7px;
+  color: #ac3939;
+  padding: 4px 10px;
+}
+#enroll p,
+#batch p,
+.body p {
+  font-size: 13px;
+}
+dialog .bar {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+}
+.stars button {
+  padding: 8px;
+  flex: 1;
+  color: #814800;
+}
+@media (max-width: 680px) {
+  .tools {
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .tools button {
+    font-size: 11px;
+    gap: 4px;
+    padding: 4px 2px;
+  }
+  .tools small,
+  .tools .lucide {
+    display: none;
+  }
+  #scenarios {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #hint {
+    grid-column: 1/-1;
+  }
+  .body {
+    padding: 16px;
+  }
+  .stars {
+    gap: 4px;
+  }
+  .stars button {
+    padding: 6px;
+  }
+  .node {
+    overflow-wrap: anywhere;
+  }
+}
+.node {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.mesh .node:hover:not(:disabled) {
+  background: #30395c;
+  color: white;
+}
+.mesh .node.Work:hover:not(:disabled) {
+  border-color: #ff8f8f;
+}
+.body .ticket:hover:not(:disabled) {
+  background: #f5f6ff;
+}

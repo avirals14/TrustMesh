@@ -22,9 +22,9 @@ window.browserSession = new Promise((resolve, reject) => {
     } else fail(msg.error);
   };
 });
-window.localCommand = (action) =>
+window.localCommand = (action, payload = null) =>
   new Promise((resolve, reject) => {
     const id = ++requestId;
     pending.set(id, { resolve, reject });
-    worker.postMessage({ id, action });
+    worker.postMessage({ id, action: [action, payload] });
   });

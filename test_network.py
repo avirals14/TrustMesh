@@ -35,16 +35,20 @@ def test_replay():
     net = Network()
     worker = net.agents[1]
     rows = extract(BILLS)
-    args = ("ticket", worker, "Audit", rows, audit(rows), worker)
+    args = ("ticket", worker, "Audit", rows, *worker.respond("ticket", "Audit", rows))
     assert net.settle(*args) == "Verified"
     assert net.settle(*args) == "Already settled"
     assert worker.skills["Audit"] == 96
 
 
 def test_limits():
-    rows = extract([("A", "Cafe", "Team lunch", "100.00"),
-                    ("B", "Bistro", "Team lunch", "100.01"),
-                    ("C", "Misc", "Unclassified", "1.00")])
+    rows = extract(
+        [
+            ("A", "Cafe", "Team lunch", "100.00"),
+            ("B", "Bistro", "Team lunch", "100.01"),
+            ("C", "Misc", "Unclassified", "1.00"),
+        ]
+    )
     assert audit(rows) == ["Clear", "Over limit", "Uncertain"]
     assert not valid_flags(rows, ["Clear"] * 3)
 
@@ -58,8 +62,8 @@ def test_stop():
         with pytest.raises(asyncio.CancelledError):
             await net.job
         assert net.status == "Stopped" and not net.rows
-    asyncio.run(scenario())
 
+    asyncio.run(scenario())
 
 
 def test_recovery_changes_next_team():
@@ -81,7 +85,14 @@ def test_edge_cases():
     net = Network()
     net.prepare("complex")
     asyncio.run(net.run(0))
-    assert net.flags == ["Clear", "Uncertain", "Uncertain", "Split risk", "Split risk", "Over limit"]
+    assert net.flags == [
+        "Clear",
+        "Uncertain",
+        "Uncertain",
+        "Split risk",
+        "Split risk",
+        "Over limit",
+    ]
     assert net.summary["clear"] == 15000
     assert net.summary["held"] == 29381
 
@@ -105,9 +116,12 @@ def test_exhausted_routes_halt():
 
 def test_evidence_checks_out():
     import json
+
     net = Network()
     net.prepare("recovery")
     asyncio.run(net.run(0))
     for item in net.evidence:
         _, worker, *_ = json.loads(item["message"])
-        net.keys[worker].verify(bytes.fromhex(item["signature"]), item["message"].encode())
+        net.keys[worker].verify(
+            bytes.fromhex(item["signature"]), item["message"].encode()
+        )

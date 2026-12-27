@@ -11,7 +11,10 @@ const { chromium } = require("playwright-core");
     page.on("console", (msg) => {
       if (msg.type() === "error") console.error(msg.text());
     });
-    await page.goto("http://127.0.0.1:8765/");
+    await page.goto(process.argv[2] || "http://127.0.0.1:8765/");
+    await page.click('button[title="Reset session"]');
+    await page.click("dialog .primary");
+    await page.waitForSelector("#status.Ready");
     await page.waitForSelector(".node");
     await page.screenshot({ path: "artifacts/dashboard.png" });
     await page.click("#run");

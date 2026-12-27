@@ -22,7 +22,10 @@ async def command(action: str, request: Request):
     if request.headers.get("X-TrustMesh") != "local":
         raise HTTPException(403, "Local dashboard required")
     try:
-        return await session.dispatch(action)
+        body = await request.body()
+        if len(body) > 16384:
+            raise HTTPException(413, "Batch too large")
+        return await session.dispatch(action, await request.json() if body else None)
     except RuntimeError as error:
         raise HTTPException(409, str(error)) from error
     except ValueError as error:
@@ -33,4 +36,5 @@ app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="127.0.0.1", port=8765)

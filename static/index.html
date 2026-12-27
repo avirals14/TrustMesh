@@ -46,10 +46,7 @@
       <div class="intro">
         <div>
           <h1>Expense audit</h1>
-          <p>
-            Inspect a team of agents as they route, verify and reconcile
-            receipts.
-          </p>
+          <p>Choose a batch, manage your team and inspect signed decisions.</p>
         </div>
         <button id="run" class="push primary" onclick="act('run')">
           <i data-lucide="play" fill="currentColor"></i>Run audit</button
@@ -67,7 +64,23 @@
         <button onclick="act('recovery')">
           <i data-lucide="git-branch"></i>Auto-recovery
         </button>
+        <button onclick="editor()">
+          <i data-lucide="pencil-line"></i>Custom
+        </button>
         <span id="hint"></span>
+      </div>
+      <div class="tools">
+        <button id="registry" onclick="registry()">
+          <i data-lucide="users"></i>Agents <span id="online"></span>
+        </button>
+        <button id="history" onclick="ledger()">
+          <i data-lucide="book-open-check"></i>Trust history
+          <span id="tickets"></span>
+        </button>
+        <button id="rate" onclick="ledger(null, true)">
+          <i data-lucide="star"></i>Reviews <span id="pending"></span>
+        </button>
+        <small class="push">v3.0</small>
       </div>
       <div class="grid">
         <section>

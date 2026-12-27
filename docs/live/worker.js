@@ -4,7 +4,7 @@ async function start() {
   importScripts(root + "pyodide.js");
   const py = await loadPyodide({ indexURL: root });
   postMessage({ progress: "Loading signing tools and SQLite…" });
-  const files = ["agents.py", "network.py", "controller.py"];
+  const files = ["inputs.py", "agents.py", "network.py", "controller.py"];
   await Promise.all([
     py.loadPackage(["cryptography", "sqlite3"]),
     ...files.map(async (name) => {
@@ -18,13 +18,17 @@ async function start() {
 import json
 from controller import Controller
 session = Controller()
-async def dispatch(action):
-    return json.dumps(await session.dispatch(action))
+async def dispatch(command):
+    action, payload = json.loads(command)
+    return json.dumps(await session.dispatch(action, payload))
 `);
   const dispatch = py.globals.get("dispatch");
   onmessage = async ({ data: { id, action } }) => {
     try {
-      postMessage({ id, data: JSON.parse(await dispatch(action)) });
+      postMessage({
+        id,
+        data: JSON.parse(await dispatch(JSON.stringify(action))),
+      });
     } catch (err) {
       postMessage({ id, error: String(err) });
     }
