@@ -4,7 +4,7 @@
 
 What happens when a trusted agent signs the wrong answer? TrustMesh checks the signature, catches the incorrect decision and finds another auditor. On the next job, the team changes because the previous failure affected the auditor’s reputation.
 
-[Two-minute video](https://github.com/avirals14/TrustMesh/blob/main/docs/TrustMesh-Demo.mp4) · [Download MP4](https://raw.githubusercontent.com/avirals14/TrustMesh/main/docs/TrustMesh-Demo.mp4) · [One-page proposal](docs/TrustMesh-Proposal.pdf) · [Attack results](#two-minute-walkthrough)
+[Two-minute video](https://avirals14.github.io/TrustMesh/) · [Download MP4](docs/TrustMesh-Demo.mp4) · [One-page proposal](docs/TrustMesh-Proposal.pdf) · [Attack results](#two-minute-walkthrough)
 
 ![TrustMesh dashboard showing the selected team and three attack controls](docs/dashboard.png)
 
