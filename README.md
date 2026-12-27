@@ -20,7 +20,7 @@ To rebuild after changes, run `python build_pages.py` and commit the generated `
 
 ## What to try in 3.0
 
-The original two-minute recording covers the core workflow. The live dashboard adds these experiments. Reset between experiments to restore the original registry.
+The two-minute demo shows Bluff and Nova competing for the audit role. Try these experiments in the live dashboard. Reset between experiments to restore the original registry.
 
 | Experiment | How to run it | Expected result |
 | --- | --- | --- |
@@ -36,13 +36,14 @@ The supervisor simulates the requesting agent’s feedback in this sandbox. Vali
 
 | Time | What to watch |
 | --- | --- |
-| 00:00 | Inspect an agent profile and run the three-agent audit |
-| 00:28 | Compare candidate teams in the planner |
-| 00:36 | Watch Vega take over after a signed error |
-| 00:51 | Verify the four signatures in the browser |
-| 01:07 | Run impersonation, fake reviews and bad work |
-| 01:32 | Review ambiguous descriptions and split claims |
-| 01:49 | Stop a job and inspect the activity log |
+| 00:00 | Register Bluff and Nova and change agent availability |
+| 00:21 | Watch the network reject a false all-clear and recover |
+| 00:36 | Verify signatures and inspect the trust history |
+| 00:52 | Sign a verified review as the original requester |
+| 01:01 | Edit a custom batch and inspect split expenses |
+| 01:17 | Check diminishing credit for repeated work |
+| 01:25 | Run impersonation, fake reviews and bad work |
+| 01:48 | Stop a job and inspect the activity log |
 
 ## Run locally
 
