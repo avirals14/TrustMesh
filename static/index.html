@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>TrustMesh · Agent network</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/lucide.min.js"></script>
+    <script defer src="/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><svg
+            viewBox="0 0 36 36"
+            width="35"
+            fill="none"
+            stroke="#5146e5"
+            stroke-width="4"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M18 3 32 11 32 25 18 33 4 25 4 11Z M4 11 18 19 32 11 M18 19V33 M11 7 25 15V28"
+            /></svg
+          >TrustMesh</strong
+        >
+        <span class="divider"></span
+        ><button class="active" onclick="show('network')">
+          <i data-lucide="workflow"></i>Workspace</button
+        ><button onclick="show('events')">
+          <i data-lucide="history"></i>Activity log
+        </button>
+        <small id="connection" class="push">Connecting</small
+        ><button
+          title="Reset session"
+          aria-label="Reset session"
+          onclick="show('reset')"
+        >
+          <i data-lucide="rotate-ccw"></i>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>Expense audit</h1>
+          <p>
+            Inspect a team of agents as they route, verify and reconcile
+            receipts.
+          </p>
+        </div>
+        <button id="run" class="push primary" onclick="act('run')">
+          <i data-lucide="play" fill="currentColor"></i>Run audit</button
+        ><button id="stop" onclick="act('stop')" disabled>
+          <i data-lucide="square" fill="currentColor"></i>Stop
+        </button>
+      </div>
+      <div id="scenarios" role="group" aria-label="Audit scenario">
+        <button onclick="act('standard')">
+          <i data-lucide="layers"></i>Standard
+        </button>
+        <button onclick="act('complex')">
+          <i data-lucide="scan-search"></i>Edge cases
+        </button>
+        <button onclick="act('recovery')">
+          <i data-lucide="git-branch"></i>Auto-recovery
+        </button>
+        <span id="hint"></span>
+      </div>
+      <div class="grid">
+        <section>
+          <article class="mesh">
+            <div class="bar">
+              <i data-lucide="network"></i>Agent network
+              <small class="push" id="status"></small>
+            </div>
+            <div id="flow"></div>
+            <div id="insight" aria-live="polite"></div>
+            <footer>
+              <button onclick="show('routes')">
+                <i data-lucide="route"></i>Route planner
+              </button>
+              <button id="proof" onclick="proofs()" class="push">
+                <i data-lucide="shield-check"></i>Verify signatures
+              </button>
+            </footer>
+          </article>
+          <article>
+            <div class="bar">
+              <i data-lucide="receipt-text"></i>Receipt decisions<span
+                class="push"
+              ></span
+              ><small id="quantity"></small>
+            </div>
+            <div id="report"></div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Receipt</th>
+                    <th>Merchant</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Decision</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+        <aside>
+          <article>
+            <div class="bar">
+              <i data-lucide="shield-alert"></i>Attack lab<small
+                id="count"
+                class="push"
+              ></small>
+            </div>
+            <div id="lab"></div>
+          </article>
+          <article>
+            <div class="bar">
+              <i data-lucide="activity"></i>Live activity<button
+                class="push link"
+                onclick="show('events')"
+              >
+                View all <i data-lucide="arrow-up-right"></i>
+              </button>
+            </div>
+            <div id="feed"></div>
+          </article>
+        </aside>
+      </div>
+    </main>
+    <dialog>
+      <div class="bar">
+        <span id="title"></span
+        ><button class="push" aria-label="Close" onclick="modal.close()">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>
